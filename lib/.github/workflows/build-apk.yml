@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+      - run: flutter create --platforms=android .
+      - run: flutter pub get
+      - run: |
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          perms = """
+          <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+          <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          """
+          if "BLUETOOTH_SCAN" not in s:
+              s = s.replace("<application", perms + "\n    <application", 1)
+          open(p, "w", encoding="utf-8").write(s)
+          '
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eyad-motor-service-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
