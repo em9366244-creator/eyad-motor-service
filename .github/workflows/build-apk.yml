@@ -17,6 +17,10 @@ jobs:
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - run: flutter create --platforms=android --project-name eyad_motor_service .
       - run: flutter pub get
       - run: |
