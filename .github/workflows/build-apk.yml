@@ -36,6 +36,28 @@ jobs:
               s = s.replace("<application", perms + "\n    <application", 1)
           open(p, "w", encoding="utf-8").write(s)
           '
+      - run: |
+          python3 -c '
+          from pathlib import Path
+          bg = Path("android/build.gradle")
+          if bg.exists():
+              txt = bg.read_text(encoding="utf-8")
+              hook = """
+          subprojects { subproject ->
+              afterEvaluate {
+                  if (subproject.hasProperty("android")) {
+                      android {
+                          if (compileSdkVersion == null) {
+                              compileSdkVersion 34
+                          }
+                      }
+                  }
+              }
+          }
+          """
+              if "compileSdkVersion 34" not in txt:
+                  bg.write_text(txt + hook, encoding="utf-8")
+          '
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
